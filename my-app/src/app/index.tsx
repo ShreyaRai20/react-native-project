@@ -1,98 +1,92 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { HabitRow } from '@/components/habit-row';
+import { Habit } from '@/types/habit';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+const palette = {
+    background: '#F6F5F1',
+    card: '#FFFFFF',
+    text: '#1B1B1A',
+    muted: '#5F5E5A',
+    accent: '#2F6F5E',
+    track: '#DEDCD4',
+    border: '#8E8C84',
+};
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
+const initialHabits: Habit[] = [
+    { id: '1', name: 'Morning run', streak: 12, done: true },
+    { id: '2', name: 'Read 20 pages', streak: 5, done: true },
+    { id: '3', name: 'Drink 2L of water', streak: 21, done: true },
+    { id: '4', name: 'Meditate 10 min', streak: 2, done: false },
+    { id: '5', name: 'Journal', streak: 0, done: false },
+];
+
+const week = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const todayIndex = 6;
+
+export default function TodayScreen() {
+    const [habits, setHabits] = useState<Habit[]>(initialHabits);
+    const toggleHabit = (id: string) => {
+        setHabits((current) =>
+            current.map((h) => (h.id === id ? { ...h, done: !h.done } : h))
+        );
+    };
+    const doneCount = habits.filter((h) => h.done).length;
+    const progress = doneCount / habits.length;
+    const dateLabel = new Date().toLocaleDateString('en-US', {
+        weekday: "long",
+        month: "short",
+        day: "numeric"
+    });
+
     return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+        <SafeAreaView style={styles.safe}>
+            <ScrollView contentContainerStyle={styles.content}>
+                <Text style={styles.muted}>{dateLabel}</Text>
+                <Text style={styles.title}>Today</Text>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Hello chilgozi
-          </ThemedText>
-        </ThemedView>
+                <View style={styles.progressHeader}>
+                    <Text style={styles.progressText}>
+                        {doneCount} of {habits.length} done
+                    </Text>
+                    <Text style={styles.muted}>{Math.round(progress * 100)}%</Text>
+                </View>
+                <View style={styles.track}>
+                    <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+                </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+                <View style={styles.week}>
+                    {week.map((d, i) => (
+                        <View key={i} style={[styles.day, i === todayIndex && styles.dayToday]}>
+                            <Text style={[styles.dayText, i === todayIndex && styles.dayTextToday]}>{d}</Text>
+                        </View>
+                    ))}
+                </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
+                {habits.map((habit) => (
+                    <HabitRow key={habit.id} habit={habit} onToggle={toggleHabit} />
+                ))}
+            </ScrollView>
+        </SafeAreaView>
+    )
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+    safe: { flex: 1, backgroundColor: palette.background },
+    content: { padding: 20 },
+    muted: { fontSize: 14, color: palette.muted },
+    title: { fontSize: 32, fontWeight: '700', color: palette.text, marginBottom: 16 },
+    progressHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+    progressText: { fontSize: 16, fontWeight: '600', color: palette.text },
+    track: { height: 8, borderRadius: 4, backgroundColor: palette.track },
+    fill: { height: 8, borderRadius: 4, backgroundColor: palette.accent },
+    week: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 22 },
+    day: {
+        width: 44, height: 56, borderRadius: 14,
+        backgroundColor: palette.card, alignItems: 'center', justifyContent: 'center',
+    },
+    dayToday: { backgroundColor: palette.accent },
+    dayText: { fontSize: 14, fontWeight: '600', color: palette.text },
+    dayTextToday: { color: '#FFFFFF' }
 });
