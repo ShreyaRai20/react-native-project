@@ -1,4 +1,5 @@
 import { HabitRow } from '@/components/habit-row';
+import { useHabits } from '@/context/habits-context';
 import { Habit } from '@/types/habit';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,24 +15,11 @@ const palette = {
     border: '#8E8C84',
 };
 
-const initialHabits: Habit[] = [
-    { id: '1', name: 'Morning run', streak: 12, done: true },
-    { id: '2', name: 'Read 20 pages', streak: 5, done: true },
-    { id: '3', name: 'Drink 2L of water', streak: 21, done: true },
-    { id: '4', name: 'Meditate 10 min', streak: 2, done: false },
-    { id: '5', name: 'Journal', streak: 0, done: false },
-];
-
 const week = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const todayIndex = 6;
 
 export default function TodayScreen() {
-    const [habits, setHabits] = useState<Habit[]>(initialHabits);
-    const toggleHabit = (id: string) => {
-        setHabits((current) =>
-            current.map((h) => (h.id === id ? { ...h, done: !h.done } : h))
-        );
-    };
+    const { habits, toggleHabit } = useHabits();
     const doneCount = habits.filter((h) => h.done).length;
     const progress = doneCount / habits.length;
     const dateLabel = new Date().toLocaleDateString('en-US', {
